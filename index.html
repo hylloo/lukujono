@@ -7,13 +7,18 @@
   <title>Lukujono</title>
   <style>
     :root {
-      --tausta: #f3f7fc;
+      --tausta-1: #e3edfd;
+      --tausta-2: #f4f8fe;
+      --tausta-3: #fbfdff;
       --kortti: #ffffff;
-      --teksti: #1b2738;
-      --reuna: #cbd7e6;
+      --teksti: #17263c;
+      --teksti-harmaa: #5c6f88;
+      --reuna: #d3e0f0;
       --sininen: #2f6fed;
-      --vihrea: #1e9e5a;
-      --harmaa: #d5dce6;
+      --sininen-tumma: #1f55c9;
+      --vihrea: #1c9a58;
+      --vihrea-tumma: #14784a;
+      --harmaa: #d8e0ea;
       --harmaa-teksti: #8593a6;
       --odottaa: #9fb0c4;
     }
@@ -21,7 +26,7 @@
     html, body { margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      background: var(--tausta);
+      background: radial-gradient(1100px 520px at 50% -10%, var(--tausta-1) 0%, var(--tausta-2) 55%, var(--tausta-3) 100%);
       color: var(--teksti);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       display: flex;
@@ -30,10 +35,10 @@
     main {
       width: 100%;
       max-width: 760px;
-      padding: clamp(12px, 3vw, 32px);
+      padding: clamp(14px, 3vw, 32px);
       display: flex;
       flex-direction: column;
-      gap: clamp(16px, 3.5vw, 32px);
+      gap: clamp(14px, 3vw, 24px);
     }
     header {
       display: flex;
@@ -44,7 +49,8 @@
     h1 {
       margin: 0;
       font-size: clamp(1.25rem, 3.5vw, 2rem);
-      font-weight: 700;
+      font-weight: 800;
+      letter-spacing: -0.01em;
     }
     .tasot {
       display: flex;
@@ -54,19 +60,29 @@
       color: var(--harmaa-teksti);
     }
     .tasot button {
-      min-width: 36px;
-      min-height: 36px;
-      border-radius: 10px;
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: 12px;
       border: 1px solid var(--reuna);
       background: var(--kortti);
       color: var(--harmaa-teksti);
       font: inherit;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .tasot button[aria-pressed="true"] {
       border-color: var(--sininen);
       color: var(--sininen);
+      box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.12);
+    }
+    .tehtava {
+      background: var(--kortti);
+      border-radius: 28px;
+      padding: clamp(16px, 4vw, 32px);
+      box-shadow: 0 18px 40px rgba(31, 63, 120, 0.10), 0 2px 6px rgba(31, 63, 120, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 3vw, 26px);
     }
     .jono {
       list-style: none;
@@ -84,16 +100,17 @@
       justify-content: center;
       width: clamp(48px, 13vw, 96px);
       height: clamp(60px, 16vw, 120px);
-      border-radius: 18px;
-      background: var(--kortti);
-      border: 2px solid var(--reuna);
+      border-radius: 20px;
+      background: #f5f9ff;
+      border: 2px solid #dce8f8;
       font-size: clamp(1.75rem, 8vw, 4rem);
-      font-weight: 700;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
     .luku.puuttuva {
       border: 3px dashed var(--odottaa);
       color: var(--odottaa);
+      background: var(--kortti);
     }
     .luku.puuttuva.aktiivinen {
       border-color: var(--sininen);
@@ -104,11 +121,107 @@
       background: var(--vihrea);
       color: #ffffff;
     }
+    .laskupisteet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(2px, 0.5vw, 4px);
+    }
+    .laskupiste-rivi {
+      display: flex;
+      justify-content: center;
+      gap: clamp(2px, 0.5vw, 4px);
+    }
+    .laskupiste {
+      width: clamp(6px, 1.8vw, 12px);
+      height: clamp(6px, 1.8vw, 12px);
+      border-radius: 50%;
+      background: var(--teksti);
+    }
+    .lukujana {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      --label-korkeus: clamp(24px, 5vw, 38px);
+      --piste-alue: clamp(20px, 4.4vw, 32px);
+      --tiketti-korkeus: clamp(14px, 2.6vw, 20px);
+      height: calc(var(--label-korkeus) + var(--piste-alue) + var(--tiketti-korkeus));
+    }
+    .lukujana::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--label-korkeus) + var(--piste-alue) / 2 - 1px);
+      height: 2px;
+      background: var(--reuna);
+      border-radius: 2px;
+    }
+    .lukujana li {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lukujan-luku {
+      height: var(--label-korkeus);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1rem, 3.2vw, 1.5rem);
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .lukujana li.puuttuva .lukujan-luku { color: var(--sininen); }
+    .lukujana li.puuttuva.odottaa .lukujan-luku { color: var(--odottaa); }
+    .lukujana li.puuttuva.taytetty .lukujan-luku { color: var(--vihrea); }
+    .lukujan-piste {
+      height: var(--piste-alue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .piste {
+      width: clamp(7px, 1.6vw, 11px);
+      height: clamp(7px, 1.6vw, 11px);
+      border-radius: 50%;
+      background: var(--reuna);
+    }
+    .lukujana li.sarja .piste {
+      width: clamp(14px, 3vw, 22px);
+      height: clamp(14px, 3vw, 22px);
+      background: var(--sininen);
+    }
+    .lukujana li.puuttuva .piste {
+      width: clamp(16px, 3.4vw, 24px);
+      height: clamp(16px, 3.4vw, 24px);
+      background: var(--kortti);
+      border: 2px dashed var(--odottaa);
+    }
+    .lukujana li.puuttuva.aktiivinen .piste { border-color: var(--sininen); }
+    .lukujana li.puuttuva.taytetty .piste {
+      background: var(--vihrea);
+      border: 2px solid var(--vihrea);
+    }
+    .lukujan-tiketti {
+      height: var(--tiketti-korkeus);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.55rem, 1.6vw, 0.78rem);
+      color: var(--harmaa-teksti);
+      font-variant-numeric: tabular-nums;
+    }
     .vihje {
       margin: 0;
       text-align: center;
       font-size: clamp(1.1rem, 3vw, 1.5rem);
-      font-weight: 600;
+      font-weight: 700;
       color: var(--sininen);
     }
     .vastaukset {
@@ -121,16 +234,24 @@
     }
     .vastaus {
       min-height: clamp(64px, 14vw, 96px);
-      border-radius: 18px;
+      border-radius: 20px;
       border: 2px solid var(--reuna);
       background: var(--kortti);
       color: var(--teksti);
       font: inherit;
       font-size: clamp(1.6rem, 6vw, 2.75rem);
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 5px 0 var(--reuna);
     }
-    .vastaus:hover:not(:disabled) { border-color: var(--sininen); }
+    .vastaus:hover:not(:disabled) {
+      border-color: var(--sininen);
+      box-shadow: 0 5px 0 #b9d0f4;
+    }
+    .vastaus:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--reuna);
+      transform: translateY(3px);
+    }
     .vastaus:focus-visible, .tasot button:focus-visible {
       outline: 4px solid var(--sininen);
       outline-offset: 2px;
@@ -139,11 +260,13 @@
       background: var(--vihrea);
       border-color: var(--vihrea);
       color: #ffffff;
+      box-shadow: 0 5px 0 var(--vihrea-tumma);
     }
     .vastaus.vaarin {
       background: var(--harmaa);
       border-color: var(--harmaa);
       color: var(--harmaa-teksti);
+      box-shadow: 0 5px 0 #c2ccda;
     }
     .vastaus:disabled { cursor: default; }
     .palaute {
@@ -151,27 +274,33 @@
       min-height: 1.6em;
       text-align: center;
       font-size: clamp(1.1rem, 3vw, 1.5rem);
-      font-weight: 600;
+      font-weight: 700;
     }
     .palaute.oikein { color: var(--vihrea); }
     @media (prefers-reduced-motion: no-preference) {
-      .vastaus, .luku {
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      .vastaus, .luku, .piste {
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
       }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vastaus:active:not(:disabled) { transform: none; }
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>Mikä luku puuttuu?</h1>
+      <h1 id="otsikko">Mikä luku puuttuu?</h1>
       <div class="tasot" role="group" aria-label="Taso">
         <span aria-hidden="true">Taso</span>
         <button type="button" data-taso="1" aria-pressed="true" aria-label="Taso 1: eteenpäin">1</button>
         <button type="button" data-taso="2" aria-pressed="false" aria-label="Taso 2: taaksepäin">2</button>
       </div>
     </header>
-    <ol class="jono" id="jono" aria-label="Lukujono"></ol>
+    <section class="tehtava">
+      <ol class="jono" id="jono" aria-label="Lukujono"></ol>
+      <ol class="lukujana" id="lukujana" aria-hidden="true"></ol>
+    </section>
     <p class="vihje" id="vihje" hidden></p>
     <div class="vastaukset" id="vastaukset" role="group" aria-label="Vastaukset"></div>
     <p class="palaute" id="palaute" role="status" aria-live="polite"></p>
@@ -182,7 +311,9 @@
       'use strict';
 
       var VIIVE_MS = 1200;
+      var otsikkoEl = document.getElementById('otsikko');
       var jonoEl = document.getElementById('jono');
+      var lukujanaEl = document.getElementById('lukujana');
       var vastauksetEl = document.getElementById('vastaukset');
       var palauteEl = document.getElementById('palaute');
       var vihjeEl = document.getElementById('vihje');
@@ -202,6 +333,24 @@
         return tehtava.kohdat[kohtaIndeksi];
       }
 
+      function rakennaPisteet(maara) {
+        var wrap = document.createElement('span');
+        wrap.className = 'laskupisteet';
+        wrap.setAttribute('aria-hidden', 'true');
+        var rivit = maara > 5 ? [5, maara - 5] : [maara];
+        rivit.forEach(function (kpl) {
+          var rivi = document.createElement('span');
+          rivi.className = 'laskupiste-rivi';
+          for (var i = 0; i < kpl; i++) {
+            var p = document.createElement('span');
+            p.className = 'laskupiste';
+            rivi.appendChild(p);
+          }
+          wrap.appendChild(rivi);
+        });
+        return wrap;
+      }
+
       function piirraJono() {
         jonoEl.replaceChildren();
         var aktiivinen = aktiivinenKohta();
@@ -212,6 +361,7 @@
           if (luku === null) {
             li.classList.add('puuttuva');
             if (Object.prototype.hasOwnProperty.call(taytetyt, i)) {
+              li.dataset.arvo = String(taytetyt[i]);
               li.textContent = String(taytetyt[i]);
               li.classList.add('taytetty');
               li.setAttribute('aria-label', 'luku ' + taytetyt[i]);
@@ -225,10 +375,58 @@
               }
             }
           } else {
-            li.textContent = String(luku);
+            li.dataset.arvo = String(luku);
+            li.setAttribute('aria-label', String(luku));
+            li.appendChild(rakennaPisteet(luku));
           }
           jonoEl.appendChild(li);
         });
+      }
+
+      function piirraLukujana() {
+        lukujanaEl.replaceChildren();
+        var aktiivinen = aktiivinenKohta();
+        var aktiivinenIndeksi = aktiivinen ? aktiivinen.indeksi : -1;
+        var kohdatIndeksilla = {};
+        tehtava.kohdat.forEach(function (k) { kohdatIndeksilla[k.indeksi] = k; });
+
+        var tilat = {};
+        tehtava.jono.forEach(function (luku, i) {
+          if (luku !== null) {
+            tilat[luku] = { luokka: 'sarja', teksti: String(luku) };
+          } else if (Object.prototype.hasOwnProperty.call(taytetyt, i)) {
+            tilat[taytetyt[i]] = { luokka: 'puuttuva taytetty', teksti: String(taytetyt[i]) };
+          } else {
+            var arvo = kohdatIndeksilla[i].oikea;
+            var akt = i === aktiivinenIndeksi;
+            tilat[arvo] = { luokka: 'puuttuva ' + (akt ? 'aktiivinen' : 'odottaa'), teksti: '?' };
+          }
+        });
+
+        for (var v = window.Lukujono.ALUE_MIN; v <= window.Lukujono.ALUE_MAX; v++) {
+          var li = document.createElement('li');
+          var tila = tilat[v];
+          if (tila) li.className = tila.luokka;
+
+          var luku = document.createElement('span');
+          luku.className = 'lukujan-luku';
+          luku.textContent = tila ? tila.teksti : '';
+
+          var pisteAlue = document.createElement('span');
+          pisteAlue.className = 'lukujan-piste';
+          var piste = document.createElement('span');
+          piste.className = 'piste';
+          pisteAlue.appendChild(piste);
+
+          var tiketti = document.createElement('span');
+          tiketti.className = 'lukujan-tiketti';
+          tiketti.textContent = String(v);
+
+          li.appendChild(luku);
+          li.appendChild(pisteAlue);
+          li.appendChild(tiketti);
+          lukujanaEl.appendChild(li);
+        }
       }
 
       function piirraVastaukset() {
@@ -263,7 +461,9 @@
         vihjeEl.hidden = true;
         vihjeEl.textContent = '';
         piirraJono();
+        piirraLukujana();
         piirraVastaukset();
+        otsikkoEl.textContent = tehtava.kohdat.length > 1 ? 'Mitkä luvut puuttuvat?' : 'Mikä luku puuttuu?';
       }
 
       function valitse(indeksi) {
@@ -284,6 +484,7 @@
               b.disabled = true;
             });
             piirraJono();
+            piirraLukujana();
             siirtoAjastin = setTimeout(uusiTehtava, VIIVE_MS);
           } else {
             kohtaIndeksi += 1;
@@ -291,6 +492,7 @@
             vihjeEl.hidden = true;
             vihjeEl.textContent = '';
             piirraJono();
+            piirraLukujana();
             piirraVastaukset();
           }
         } else {
