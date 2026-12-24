@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Lukujono</title>
+  <style>
+    :root {
+      --tausta: #f3f7fc;
+      --kortti: #ffffff;
+      --teksti: #1b2738;
+      --reuna: #cbd7e6;
+      --sininen: #2f6fed;
+      --vihrea: #1e9e5a;
+      --harmaa: #d5dce6;
+      --harmaa-teksti: #8593a6;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--tausta);
+      color: var(--teksti);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+    main {
+      width: 100%;
+      max-width: 760px;
+      padding: clamp(12px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 3.5vw, 32px);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 3.5vw, 2rem);
+      font-weight: 700;
+    }
+    .tasot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--harmaa-teksti);
+    }
+    .tasot button {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--reuna);
+      background: var(--kortti);
+      color: var(--harmaa-teksti);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tasot button[aria-pressed="true"] {
+      border-color: var(--sininen);
+      color: var(--sininen);
+    }
+    .jono {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(6px, 1.8vw, 16px);
+    }
+    .luku {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(48px, 13vw, 96px);
+      height: clamp(60px, 16vw, 120px);
+      border-radius: 18px;
+      background: var(--kortti);
+      border: 2px solid var(--reuna);
+      font-size: clamp(1.75rem, 8vw, 4rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .luku.puuttuva {
+      border: 3px dashed var(--sininen);
+      color: var(--sininen);
+    }
+    .luku.puuttuva.taytetty {
+      border: 3px solid var(--vihrea);
+      background: var(--vihrea);
+      color: #ffffff;
+    }
+    .vihje {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 600;
+      color: var(--sininen);
+    }
+    .vastaukset {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 2vw, 16px);
+    }
+    @media (max-width: 480px) {
+      .vastaukset { grid-template-columns: repeat(2, 1fr); }
+    }
+    .vastaus {
+      min-height: clamp(64px, 14vw, 96px);
+      border-radius: 18px;
+      border: 2px solid var(--reuna);
+      background: var(--kortti);
+      color: var(--teksti);
+      font: inherit;
+      font-size: clamp(1.6rem, 6vw, 2.75rem);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vastaus:hover:not(:disabled) { border-color: var(--sininen); }
+    .vastaus:focus-visible, .tasot button:focus-visible {
+      outline: 4px solid var(--sininen);
+      outline-offset: 2px;
+    }
+    .vastaus.oikein {
+      background: var(--vihrea);
+      border-color: var(--vihrea);
+      color: #ffffff;
+    }
+    .vastaus.vaarin {
+      background: var(--harmaa);
+      border-color: var(--harmaa);
+      color: var(--harmaa-teksti);
+    }
+    .vastaus:disabled { cursor: default; }
+    .palaute {
+      margin: 0;
+      min-height: 1.6em;
+      text-align: center;
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 600;
+    }
+    .palaute.oikein { color: var(--vihrea); }
+    @media (prefers-reduced-motion: no-preference) {
+      .vastaus, .luku {
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mikä luku puuttuu?</h1>
+      <div class="tasot" role="group" aria-label="Taso">
+        <span aria-hidden="true">Taso</span>
+        <button type="button" data-taso="1" aria-pressed="true" aria-label="Taso 1: eteenpäin">1</button>
+        <button type="button" data-taso="2" aria-pressed="false" aria-label="Taso 2: taaksepäin">2</button>
+      </div>
+    </header>
+    <ol class="jono" id="jono" aria-label="Lukujono"></ol>
+    <p class="vihje" id="vihje" hidden></p>
+    <div class="vastaukset" id="vastaukset" role="group" aria-label="Vastaukset"></div>
+    <p class="palaute" id="palaute" role="status" aria-live="polite"></p>
+  </main>
+  <script src="lukujono.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var VIIVE_MS = 1200;
+      var jonoEl = document.getElementById('jono');
+      var vastauksetEl = document.getElementById('vastaukset');
+      var palauteEl = document.getElementById('palaute');
+      var vihjeEl = document.getElementById('vihje');
+      var tasoNapit = Array.prototype.slice.call(document.querySelectorAll('.tasot button'));
+
+      var taso = 1;
+      var tehtava = null;
+      var edellinen = null;
+      var vaarat = 0;
+      var ratkaistu = false;
+      var siirtoAjastin = null;
+
+      function piirraJono() {
+        jonoEl.replaceChildren();
+        tehtava.jono.forEach(function (luku) {
+          var li = document.createElement('li');
+          li.className = 'luku';
+          if (luku === null) {
+            li.classList.add('puuttuva');
+            li.textContent = '?';
+            li.setAttribute('aria-label', 'puuttuva luku');
+          } else {
+            li.textContent = String(luku);
+          }
+          jonoEl.appendChild(li);
+        });
+      }
+
+      function piirraVastaukset() {
+        vastauksetEl.replaceChildren();
+        tehtava.vaihtoehdot.forEach(function (luku, i) {
+          var nappi = document.createElement('button');
+          nappi.type = 'button';
+          nappi.className = 'vastaus';
+          nappi.textContent = String(luku);
+          nappi.dataset.indeksi = String(i);
+          nappi.addEventListener('click', function () { valitse(i); });
+          vastauksetEl.appendChild(nappi);
+        });
+      }
+
+      function uusiTehtava() {
+        if (siirtoAjastin !== null) {
+          clearTimeout(siirtoAjastin);
+          siirtoAjastin = null;
+        }
+        tehtava = window.Lukujono.generoiTehtava(taso, Math.random, edellinen);
+        edellinen = { avain: tehtava.avain, paikka: tehtava.oikeaIndeksi };
+        vaarat = 0;
+        ratkaistu = false;
+        palauteEl.textContent = '';
+        palauteEl.classList.remove('oikein');
+        vihjeEl.hidden = true;
+        vihjeEl.textContent = '';
+        piirraJono();
+        piirraVastaukset();
+      }
+
+      function valitse(indeksi) {
+        if (!tehtava || ratkaistu) return;
+        var nappi = vastauksetEl.querySelector('[data-indeksi="' + indeksi + '"]');
+        if (!nappi || nappi.disabled) return;
+
+        if (tehtava.vaihtoehdot[indeksi] === tehtava.oikea) {
+          ratkaistu = true;
+          nappi.classList.add('oikein');
+          Array.prototype.forEach.call(vastauksetEl.children, function (b) {
+            b.disabled = true;
+          });
+          var puuttuva = jonoEl.querySelector('.puuttuva');
+          if (puuttuva) {
+            puuttuva.textContent = String(tehtava.oikea);
+            puuttuva.classList.add('taytetty');
+            puuttuva.setAttribute('aria-label', 'puuttuva luku ' + tehtava.oikea);
+          }
+          palauteEl.textContent = 'Oikein!';
+          palauteEl.classList.add('oikein');
+          siirtoAjastin = setTimeout(uusiTehtava, VIIVE_MS);
+        } else {
+          nappi.disabled = true;
+          nappi.classList.add('vaarin');
+          vaarat += 1;
+          palauteEl.classList.remove('oikein');
+          if (vaarat >= 2) {
+            vihjeEl.hidden = false;
+            vihjeEl.textContent = 'Vihje: ' + (tehtava.suunta === 1 ? '+1' : '−1');
+            palauteEl.textContent = 'Yritä vielä.';
+          } else {
+            palauteEl.textContent = 'Yritä uudelleen.';
+          }
+        }
+      }
+
+      tasoNapit.forEach(function (nappi) {
+        nappi.addEventListener('click', function () {
+          var uusi = Number(nappi.dataset.taso);
+          if (uusi !== taso) {
+            taso = uusi;
+            tasoNapit.forEach(function (b) {
+              b.setAttribute('aria-pressed', String(b === nappi));
+            });
+            edellinen = null;
+            uusiTehtava();
+          }
+          nappi.blur();
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var t = e.target;
+        if (t && t.closest && t.closest('.tasot') && (e.key === 'Enter' || e.key === ' ')) return;
+        if (e.key >= '1' && e.key <= '4') {
+          e.preventDefault();
+          valitse(Number(e.key) - 1);
+        } else if (e.key === 'Enter' && ratkaistu) {
+          e.preventDefault();
+          uusiTehtava();
+        }
+      });
+
+      uusiTehtava();
+    })();
+  </script>
+</body>
+</html>
