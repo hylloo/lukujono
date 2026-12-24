@@ -20,21 +20,57 @@ function siemenRng(siemen) {
 const ALUE_MIN = 0;
 const ALUE_MAX = 10;
 
+function edellinenTehtavasta(t) {
+  const viimeinen = t.kohdat[t.kohdat.length - 1];
+  return { avain: t.avain, paikka: viimeinen.oikeaIndeksi };
+}
+
 function tarkistaTehtava(t, taso, rngNimi) {
   assert.ok(t.jono.length === 4 || t.jono.length === 5, `${rngNimi}: jonon pituus 4 tai 5`);
   assert.equal(t.taso, taso, `${rngNimi}: taso`);
   assert.equal(t.askel, 1, `${rngNimi}: askel on 1`);
   assert.equal(t.suunta, taso === 1 ? 1 : -1, `${rngNimi}: suunta`);
-  assert.equal(t.jono.filter((x) => x === null).length, 1, `${rngNimi}: yksi puuttuva`);
 
+  // Puuttuvat: 1 tai 2, nousevassa järjestyksessä, ei ensimmäinen ruutu.
+  assert.ok(Array.isArray(t.puuttuvat), `${rngNimi}: puuttuvat on taulukko`);
+  assert.ok(t.puuttuvat.length >= 1 && t.puuttuvat.length <= 2, `${rngNimi}: 1 tai 2 puuttuvaa, oli ${t.puuttuvat.length}`);
+  for (let g = 0; g < t.puuttuvat.length; g++) {
+    const i = t.puuttuvat[g];
+    assert.ok(Number.isInteger(i) && i >= 1 && i <= t.jono.length - 1, `${rngNimi}: puuttuva indeksi ${i}`);
+    if (g > 0) assert.ok(i > t.puuttuvat[g - 1], `${rngNimi}: puuttuvat nousevassa järjestyksessä`);
+  }
   const nollat = t.jono
     .map((x, i) => (x === null ? i : -1))
     .filter((i) => i >= 0);
-  assert.deepEqual(nollat, [t.puuttuvaIndeksi], `${rngNimi}: puuttuvaIndeksi osoittaa nollaan`);
+  assert.deepEqual(nollat, t.puuttuvat, `${rngNimi}: nollat ovat puuttuvat`);
 
-  // Kaikki luvut kokonaislukuja alueella 0-10 ja peräkkäiset eroavat askelen verran.
+  // Kohdat: yksi per puuttuva, samassa järjestyksessä.
+  assert.equal(t.kohdat.length, t.puuttuvat.length, `${rngNimi}: kohdat ja puuttuvat saman mittaiset`);
   const taytetty = t.jono.slice();
-  taytetty[t.puuttuvaIndeksi] = t.oikea;
+  for (let g = 0; g < t.kohdat.length; g++) {
+    const k = t.kohdat[g];
+    assert.equal(k.indeksi, t.puuttuvat[g], `${rngNimi}: kohdan indeksi`);
+    assert.ok(Number.isInteger(k.oikea), `${rngNimi}: oikea kokonaisluku`);
+    taytetty[k.indeksi] = k.oikea;
+
+    assert.equal(k.vaihtoehdot.length, 4, `${rngNimi}: 4 vaihtoehtoa`);
+    assert.equal(new Set(k.vaihtoehdot).size, 4, `${rngNimi}: vaihtoehdot uniikkeja`);
+    for (const v of k.vaihtoehdot) {
+      assert.ok(Number.isInteger(v), `${rngNimi}: vaihtoehto kokonaisluku`);
+      assert.ok(v >= ALUE_MIN && v <= ALUE_MAX, `${rngNimi}: vaihtoehto alueella 0-10: ${v}`);
+    }
+    assert.ok(k.vaihtoehdot.includes(k.oikea), `${rngNimi}: oikea on mukana`);
+    assert.equal(k.vaihtoehdot[k.oikeaIndeksi], k.oikea, `${rngNimi}: oikeaIndeksi`);
+    if (g > 0) {
+      assert.notEqual(
+        k.oikeaIndeksi,
+        t.kohdat[g - 1].oikeaIndeksi,
+        `${rngNimi}: vastauspaikka ei toistu peräkkäisissä kohdissa`
+      );
+    }
+  }
+
+  // Täytetty jono on aidosti askelen mukainen ja alueella 0-10.
   for (const luku of taytetty) {
     assert.ok(Number.isInteger(luku), `${rngNimi}: kokonaisluku ${luku}`);
     assert.ok(luku >= ALUE_MIN && luku <= ALUE_MAX, `${rngNimi}: luku alueella 0-10: ${luku}`);
@@ -42,25 +78,6 @@ function tarkistaTehtava(t, taso, rngNimi) {
   for (let i = 1; i < taytetty.length; i++) {
     assert.equal(taytetty[i] - taytetty[i - 1], t.suunta, `${rngNimi}: askel jonossa`);
   }
-
-  // Tehtävätyyppi: puuttuva keskellä tai seuraava lopussa.
-  if (t.tyyppi === 'seuraava') {
-    assert.equal(t.puuttuvaIndeksi, t.jono.length - 1, `${rngNimi}: seuraava on viimeinen`);
-  } else if (t.tyyppi === 'puuttuva') {
-    assert.ok(t.puuttuvaIndeksi >= 1 && t.puuttuvaIndeksi <= t.jono.length - 2, `${rngNimi}: puuttuva keskellä`);
-  } else {
-    assert.fail(`${rngNimi}: tuntematon tyyppi ${t.tyyppi}`);
-  }
-
-  // Vaihtoehdot: 4 uniikkia kokonaislukua alueella, oikea mukana, oikeaIndeksi osoittaa oikeaan.
-  assert.equal(t.vaihtoehdot.length, 4, `${rngNimi}: 4 vaihtoehtoa`);
-  assert.equal(new Set(t.vaihtoehdot).size, 4, `${rngNimi}: vaihtoehdot uniikkeja`);
-  for (const v of t.vaihtoehdot) {
-    assert.ok(Number.isInteger(v), `${rngNimi}: vaihtoehto kokonaisluku`);
-    assert.ok(v >= ALUE_MIN && v <= ALUE_MAX, `${rngNimi}: vaihtoehto alueella 0-10: ${v}`);
-  }
-  assert.ok(t.vaihtoehdot.includes(t.oikea), `${rngNimi}: oikea on mukana`);
-  assert.equal(t.vaihtoehdot[t.oikeaIndeksi], t.oikea, `${rngNimi}: oikeaIndeksi`);
 }
 
 test('taso 1 ja 2: 200 arvontaa kumpikin täyttää invariantit', () => {
@@ -79,7 +96,7 @@ test('kahta samanlaista tehtävää ei tule peräkkäin', () => {
     for (let i = 0; i < 500; i++) {
       const t = Lukujono.generoiTehtava(taso, rng, edellinen);
       assert.notEqual(t.avain, edellinen ? edellinen.avain : null, `taso ${taso}, kierros ${i}`);
-      edellinen = { avain: t.avain, paikka: t.oikeaIndeksi };
+      edellinen = edellinenTehtavasta(t);
     }
   }
 });
@@ -91,11 +108,46 @@ test('oikea vastaus ei ole kahdesti peräkkäin samassa paikassa', () => {
     for (let i = 0; i < 500; i++) {
       const t = Lukujono.generoiTehtava(taso, rng, edellinen);
       if (edellinen) {
-        assert.notEqual(t.oikeaIndeksi, edellinen.paikka, `taso ${taso}, kierros ${i}`);
+        assert.notEqual(
+          t.kohdat[0].oikeaIndeksi,
+          edellinen.paikka,
+          `taso ${taso}, kierros ${i}: tehtävän ensimmäinen kohta`
+        );
       }
-      edellinen = { avain: t.avain, paikka: t.oikeaIndeksi };
+      edellinen = edellinenTehtavasta(t);
     }
   }
+});
+
+test('sekä yksi että kaksi puuttuvaa numeroa esiintyvät', () => {
+  for (const taso of [1, 2]) {
+    const rng = siemenRng(4242 + taso);
+    const maarat = new Set();
+    let edellinen = null;
+    for (let i = 0; i < 50; i++) {
+      const t = Lukujono.generoiTehtava(taso, rng, edellinen);
+      maarat.add(t.puuttuvat.length);
+      edellinen = edellinenTehtavasta(t);
+    }
+    assert.deepEqual([...maarat].sort(), [1, 2], `taso ${taso}`);
+  }
+});
+
+test('puuttuva voi olla keskellä tai lopussa', () => {
+  const rng = siemenRng(31337);
+  let keskella = false;
+  let lopussa = false;
+  let edellinen = null;
+  for (let i = 0; i < 200; i++) {
+    const t = Lukujono.generoiTehtava(1, rng, edellinen);
+    edellinen = edellinenTehtavasta(t);
+    if (t.puuttuvat.length === 1) {
+      if (t.puuttuvat[0] === t.jono.length - 1) lopussa = true;
+      else keskella = true;
+    }
+  }
+  assert.ok(keskella, 'keskellä puuttuva puuttuu otoksesta');
+  assert.ok(lopussa, 'lopussa puuttuva puuttuu otoksesta');
 });
 
 test('20 tehtävän otos käyttää kaikkia 4 vastauspaikkaa', () => {
@@ -104,24 +156,10 @@ test('20 tehtävän otos käyttää kaikkia 4 vastauspaikkaa', () => {
   const paikat = new Set();
   for (let i = 0; i < 20; i++) {
     const t = Lukujono.generoiTehtava(1, rng, edellinen);
-    paikat.add(t.oikeaIndeksi);
-    edellinen = { avain: t.avain, paikka: t.oikeaIndeksi };
+    for (const k of t.kohdat) paikat.add(k.oikeaIndeksi);
+    edellinen = edellinenTehtavasta(t);
   }
   assert.equal(paikat.size, 4, `paikat: ${[...paikat].join(',')}`);
-});
-
-test('molemmat tehtävätyypit esiintyvät otoksessa', () => {
-  for (const taso of [1, 2]) {
-    const rng = siemenRng(99 + taso);
-    const tyypit = new Set();
-    let edellinen = null;
-    for (let i = 0; i < 50; i++) {
-      const t = Lukujono.generoiTehtava(taso, rng, edellinen);
-      tyypit.add(t.tyyppi);
-      edellinen = { avain: t.avain, paikka: t.oikeaIndeksi };
-    }
-    assert.deepEqual([...tyypit].sort(), ['puuttuva', 'seuraava'], `taso ${taso}`);
-  }
 });
 
 test('tuntematon taso heittää virheen', () => {

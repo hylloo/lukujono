@@ -15,6 +15,7 @@
       --vihrea: #1e9e5a;
       --harmaa: #d5dce6;
       --harmaa-teksti: #8593a6;
+      --odottaa: #9fb0c4;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -91,7 +92,11 @@
       font-variant-numeric: tabular-nums;
     }
     .luku.puuttuva {
-      border: 3px dashed var(--sininen);
+      border: 3px dashed var(--odottaa);
+      color: var(--odottaa);
+    }
+    .luku.puuttuva.aktiivinen {
+      border-color: var(--sininen);
       color: var(--sininen);
     }
     .luku.puuttuva.taytetty {
@@ -186,19 +191,39 @@
       var taso = 1;
       var tehtava = null;
       var edellinen = null;
+      var kohtaIndeksi = 0;
+      var taytetyt = {};
       var vaarat = 0;
       var ratkaistu = false;
       var siirtoAjastin = null;
 
+      function aktiivinenKohta() {
+        if (!tehtava || ratkaistu) return null;
+        return tehtava.kohdat[kohtaIndeksi];
+      }
+
       function piirraJono() {
         jonoEl.replaceChildren();
-        tehtava.jono.forEach(function (luku) {
+        var aktiivinen = aktiivinenKohta();
+        var aktiivinenIndeksi = aktiivinen ? aktiivinen.indeksi : -1;
+        tehtava.jono.forEach(function (luku, i) {
           var li = document.createElement('li');
           li.className = 'luku';
           if (luku === null) {
             li.classList.add('puuttuva');
-            li.textContent = '?';
-            li.setAttribute('aria-label', 'puuttuva luku');
+            if (Object.prototype.hasOwnProperty.call(taytetyt, i)) {
+              li.textContent = String(taytetyt[i]);
+              li.classList.add('taytetty');
+              li.setAttribute('aria-label', 'luku ' + taytetyt[i]);
+            } else {
+              li.textContent = '?';
+              if (i === aktiivinenIndeksi) {
+                li.classList.add('aktiivinen');
+                li.setAttribute('aria-label', 'puuttuva luku, vastaa tähän');
+              } else {
+                li.setAttribute('aria-label', 'puuttuva luku');
+              }
+            }
           } else {
             li.textContent = String(luku);
           }
@@ -208,7 +233,9 @@
 
       function piirraVastaukset() {
         vastauksetEl.replaceChildren();
-        tehtava.vaihtoehdot.forEach(function (luku, i) {
+        var kohta = aktiivinenKohta();
+        if (!kohta) return;
+        kohta.vaihtoehdot.forEach(function (luku, i) {
           var nappi = document.createElement('button');
           nappi.type = 'button';
           nappi.className = 'vastaus';
@@ -225,7 +252,10 @@
           siirtoAjastin = null;
         }
         tehtava = window.Lukujono.generoiTehtava(taso, Math.random, edellinen);
-        edellinen = { avain: tehtava.avain, paikka: tehtava.oikeaIndeksi };
+        var viimeinen = tehtava.kohdat[tehtava.kohdat.length - 1];
+        edellinen = { avain: tehtava.avain, paikka: viimeinen.oikeaIndeksi };
+        kohtaIndeksi = 0;
+        taytetyt = {};
         vaarat = 0;
         ratkaistu = false;
         palauteEl.textContent = '';
@@ -238,24 +268,31 @@
 
       function valitse(indeksi) {
         if (!tehtava || ratkaistu) return;
+        var kohta = tehtava.kohdat[kohtaIndeksi];
         var nappi = vastauksetEl.querySelector('[data-indeksi="' + indeksi + '"]');
         if (!nappi || nappi.disabled) return;
 
-        if (tehtava.vaihtoehdot[indeksi] === tehtava.oikea) {
-          ratkaistu = true;
-          nappi.classList.add('oikein');
-          Array.prototype.forEach.call(vastauksetEl.children, function (b) {
-            b.disabled = true;
-          });
-          var puuttuva = jonoEl.querySelector('.puuttuva');
-          if (puuttuva) {
-            puuttuva.textContent = String(tehtava.oikea);
-            puuttuva.classList.add('taytetty');
-            puuttuva.setAttribute('aria-label', 'puuttuva luku ' + tehtava.oikea);
-          }
+        if (kohta.vaihtoehdot[indeksi] === kohta.oikea) {
+          taytetyt[kohta.indeksi] = kohta.oikea;
+          var viimeinenKohta = kohtaIndeksi === tehtava.kohdat.length - 1;
           palauteEl.textContent = 'Oikein!';
           palauteEl.classList.add('oikein');
-          siirtoAjastin = setTimeout(uusiTehtava, VIIVE_MS);
+          if (viimeinenKohta) {
+            ratkaistu = true;
+            nappi.classList.add('oikein');
+            Array.prototype.forEach.call(vastauksetEl.children, function (b) {
+              b.disabled = true;
+            });
+            piirraJono();
+            siirtoAjastin = setTimeout(uusiTehtava, VIIVE_MS);
+          } else {
+            kohtaIndeksi += 1;
+            vaarat = 0;
+            vihjeEl.hidden = true;
+            vihjeEl.textContent = '';
+            piirraJono();
+            piirraVastaukset();
+          }
         } else {
           nappi.disabled = true;
           nappi.classList.add('vaarin');

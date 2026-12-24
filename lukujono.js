@@ -9,6 +9,8 @@
   var ALUE_MAX = 10;
   var ASKEL = 1;
   var SUUNNAT = { 1: 1, 2: -1 }; // taso 1: eteenpäin, taso 2: taaksepäin
+  var PUUTTUVIA_MIN = 1;
+  var PUUTTUVIA_MAX = 2;
 
   function kokonaisluku(rng, min, max) {
     return min + Math.floor(rng() * (max - min + 1));
@@ -29,6 +31,11 @@
    * taso: 1 (eteenpäin) tai 2 (taaksepäin)
    * rng: funktio, joka palauttaa [0, 1) -luvun
    * edellinen: null tai edellisen tehtävän { avain, paikka }
+   *
+   * Palauttaa: { taso, suunta, askel, pituus, jono, puuttuvat, kohdat, avain }
+   * jono: luvut, puuttuvat kohdat null
+   * puuttuvat: puuttuvien indeksit nousevassa järjestyksessä
+   * kohdat: yksi per puuttuva, järjestyksessä: { indeksi, oikea, vaihtoehdot, oikeaIndeksi }
    */
   function generoiTehtava(taso, rng, edellinen) {
     if (taso !== 1 && taso !== 2) {
@@ -42,7 +49,7 @@
 
     for (var yritys = 0; yritys < 100; yritys++) {
       var pituus = rng() < 0.5 ? 4 : 5;
-      var tyyppi = rng() < 0.5 ? 'puuttuva' : 'seuraava';
+      var puuttuvienMaara = kokonaisluku(rng, PUUTTUVIA_MIN, PUUTTUVIA_MAX);
 
       var alku;
       if (suunta === 1) {
@@ -56,41 +63,63 @@
         luvut.push(alku + suunta * i);
       }
 
-      var puuttuvaIndeksi;
-      if (tyyppi === 'seuraava') {
-        puuttuvaIndeksi = pituus - 1;
-      } else {
-        puuttuvaIndeksi = kokonaisluku(rng, 1, pituus - 2);
-      }
+      // Puuttuvat indeksit: 1..pituus-1, ei ensimmäinen ruutu.
+      var ehdokkaatIndeksit = [];
+      for (var j = 1; j < pituus; j++) ehdokkaatIndeksit.push(j);
+      var puuttuvat = sekoita(rng, ehdokkaatIndeksit)
+        .slice(0, puuttuvienMaara)
+        .sort(function (a, b) { return a - b; });
 
-      var oikea = luvut[puuttuvaIndeksi];
       var jono = luvut.slice();
-      jono[puuttuvaIndeksi] = null;
+      puuttuvat.forEach(function (indeksi) {
+        jono[indeksi] = null;
+      });
 
-      // Harhauttajat: oikea +-1, +-2, +-3 alueella 0-10.
-      var ehdokkaat = [];
-      for (var d = 1; d <= 3; d++) {
-        var pienempi = oikea - d;
-        var suurempi = oikea + d;
-        if (pienempi >= ALUE_MIN) ehdokkaat.push(pienempi);
-        if (suurempi <= ALUE_MAX) ehdokkaat.push(suurempi);
+      // Kohdat vasemmalta oikealle: jokaiselle oma 4 vaihtoehdon joukko.
+      var kohdat = [];
+      var viimePaikka = typeof ed.paikka === 'number' ? ed.paikka : null;
+      var ok = true;
+      for (var g = 0; g < puuttuvat.length; g++) {
+        var indeksi = puuttuvat[g];
+        var oikea = luvut[indeksi];
+
+        // Harhauttajat: oikea +-1, +-2, +-3 alueella 0-10.
+        var ehdokkaat = [];
+        for (var d = 1; d <= 3; d++) {
+          var pienempi = oikea - d;
+          var suurempi = oikea + d;
+          if (pienempi >= ALUE_MIN) ehdokkaat.push(pienempi);
+          if (suurempi <= ALUE_MAX) ehdokkaat.push(suurempi);
+        }
+        var harhauttajat = sekoita(rng, ehdokkaat).slice(0, 3);
+        if (harhauttajat.length < 3) {
+          ok = false;
+          break;
+        }
+
+        var vaihtoehdot = sekoita(rng, harhauttajat.concat([oikea]));
+        var oikeaIndeksi = vaihtoehdot.indexOf(oikea);
+
+        // Oikea vastaus ei samaan paikkaan kahdesti peräkkäin (myös kohtien välillä).
+        if (viimePaikka !== null && oikeaIndeksi === viimePaikka) {
+          var kohde = kokonaisluku(rng, 0, 2);
+          if (kohde >= oikeaIndeksi) kohde += 1;
+          vaihtoehdot[oikeaIndeksi] = vaihtoehdot[kohde];
+          vaihtoehdot[kohde] = oikea;
+          oikeaIndeksi = kohde;
+        }
+        viimePaikka = oikeaIndeksi;
+
+        kohdat.push({
+          indeksi: indeksi,
+          oikea: oikea,
+          vaihtoehdot: vaihtoehdot,
+          oikeaIndeksi: oikeaIndeksi
+        });
       }
-      var harhauttajat = sekoita(rng, ehdokkaat).slice(0, 3);
-      if (harhauttajat.length < 3) continue;
+      if (!ok) continue;
 
-      var vaihtoehdot = sekoita(rng, harhauttajat.concat([oikea]));
-      var oikeaIndeksi = vaihtoehdot.indexOf(oikea);
-
-      // Oikea vastaus ei samaan paikkaan kahdesti peräkkäin.
-      if (typeof ed.paikka === 'number' && oikeaIndeksi === ed.paikka) {
-        var kohde = kokonaisluku(rng, 0, 2);
-        if (kohde >= oikeaIndeksi) kohde += 1;
-        vaihtoehdot[oikeaIndeksi] = vaihtoehdot[kohde];
-        vaihtoehdot[kohde] = oikea;
-        oikeaIndeksi = kohde;
-      }
-
-      var avain = jono.join(',') + '|' + puuttuvaIndeksi + '|' + suunta;
+      var avain = jono.join(',') + '|' + puuttuvat.join(',') + '|' + suunta;
       if (avain === ed.avain) continue;
 
       return {
@@ -98,12 +127,9 @@
         suunta: suunta,
         askel: ASKEL,
         pituus: pituus,
-        tyyppi: tyyppi,
         jono: jono,
-        puuttuvaIndeksi: puuttuvaIndeksi,
-        oikea: oikea,
-        vaihtoehdot: vaihtoehdot,
-        oikeaIndeksi: oikeaIndeksi,
+        puuttuvat: puuttuvat,
+        kohdat: kohdat,
         avain: avain
       };
     }
@@ -114,6 +140,8 @@
     ALUE_MIN: ALUE_MIN,
     ALUE_MAX: ALUE_MAX,
     ASKEL: ASKEL,
+    PUUTTUVIA_MIN: PUUTTUVIA_MIN,
+    PUUTTUVIA_MAX: PUUTTUVIA_MAX,
     generoiTehtava: generoiTehtava
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
